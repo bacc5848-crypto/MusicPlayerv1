@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy_bg">#0E1320</color>
+    <color name="navy_card">#182033</color>
+    <color name="accent_blue">#4DA3FF</color>
+    <color name="white">#FFFFFF</color>
+</resources>
