@@ -1,9 +1,11 @@
 package com.example.musicplayer.data
 
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+@Immutable
 data class Song(
     val id: Long,
     val title: String,
@@ -17,6 +19,7 @@ data class Song(
     val albumArtUri: Uri
 )
 
+@Immutable
 data class AlbumGroup(
     val name: String,
     val artist: String,
@@ -24,11 +27,13 @@ data class AlbumGroup(
     val songs: List<Song>
 )
 
+@Immutable
 data class ArtistGroup(
     val name: String,
     val songs: List<Song>
 )
 
+@Immutable
 data class FolderGroup(
     val path: String,
     val name: String,
@@ -70,12 +75,14 @@ enum class SleepTimerOption(val label: String, val minutes: Int?) {
     END_OF_TRACK("End of track", -1)
 }
 
+@Immutable
 @Entity(tableName = "playlists")
 data class PlaylistEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String
 )
 
+@Immutable
 @Entity(
     tableName = "playlist_songs",
     primaryKeys = ["playlistId", "songId"]
@@ -86,6 +93,7 @@ data class PlaylistSongCrossRef(
     val addedAt: Long = System.currentTimeMillis()
 )
 
+@Immutable
 @Entity(tableName = "favorites")
 data class FavoriteEntity(
     @PrimaryKey val songId: Long,

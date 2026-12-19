@@ -5,7 +5,9 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,10 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.musicplayer.R
 import com.example.musicplayer.data.RepeatMode
 import com.example.musicplayer.data.Song
 import com.example.musicplayer.ui.MainViewModel
@@ -44,19 +48,20 @@ fun NowPlayingScreen(
 
     var showSleepDialog by remember { mutableStateOf(false) }
     val isFav = favorites.contains(song.id)
+    val bgBrush = remember(dominantColor) {
+        Brush.verticalGradient(
+            colors = listOf(
+                dominantColor.copy(alpha = 0.55f),
+                Color(0xFF0E1320),
+                Color(0xFF0A0D16)
+            )
+        )
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        dominantColor.copy(alpha = 0.55f),
-                        Color(0xFF0E1320),
-                        Color(0xFF0A0D16)
-                    )
-                )
-            )
+            .background(bgBrush)
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, dragAmount ->
                     if (dragAmount > 25f) onDismiss()
@@ -82,14 +87,20 @@ fun NowPlayingScreen(
                 Text("Now Playing", color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Medium)
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = onOpenQueue) {
-                    Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = Color.White)
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_queue_music),
+                        contentDescription = "Queue",
+                        tint = Color.White
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.weight(1f))
 
             VinylRecord(
+                songId = song.id,
                 albumArtUri = song.albumArtUri,
+                contentUri = song.contentUri,
                 isPlaying = isPlaying,
                 dominantColor = dominantColor,
                 size = 280.dp,
@@ -159,13 +170,18 @@ fun NowPlayingScreen(
             ) {
                 IconButton(onClick = { viewModel.toggleShuffle() }) {
                     Icon(
-                        Icons.Rounded.Shuffle,
+                        painter = painterResource(id = R.drawable.ic_shuffle),
                         contentDescription = "Shuffle",
                         tint = if (isShuffle) dominantColor else Color.White.copy(alpha = 0.6f)
                     )
                 }
                 IconButton(onClick = { viewModel.skipPrevious() }) {
-                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(36.dp))
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_skip_previous),
+                        contentDescription = "Previous",
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp)
+                    )
                 }
                 FloatingActionButton(
                     onClick = { viewModel.togglePlayPause() },
@@ -175,17 +191,26 @@ fun NowPlayingScreen(
                     modifier = Modifier.size(68.dp)
                 ) {
                     Icon(
-                        if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = "Play/Pause",
+                        painter = painterResource(
+                            id = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                        ),
+                        contentDescription = if (isPlaying) "Pause" else "Play",
                         modifier = Modifier.size(36.dp)
                     )
                 }
                 IconButton(onClick = { viewModel.skipNext() }) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(36.dp))
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_skip_next),
+                        contentDescription = "Next",
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp)
+                    )
                 }
                 IconButton(onClick = { viewModel.cycleRepeatMode() }) {
                     Icon(
-                        imageVector = if (repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                        painter = painterResource(
+                            id = if (repeatMode == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat
+                        ),
                         contentDescription = "Repeat",
                         tint = if (repeatMode != RepeatMode.OFF) dominantColor else Color.White.copy(alpha = 0.6f)
                     )
@@ -207,7 +232,12 @@ fun NowPlayingScreen(
                     Text("${playbackSpeed}x", color = Color.White)
                 }
                 TextButton(onClick = { showSleepDialog = true }) {
-                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_timer),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(sleepTimer.label, color = Color.White)
                 }

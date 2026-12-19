@@ -1,17 +1,12 @@
 package com.example.musicplayer.ui
 
 import android.app.Application
-import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
-import android.net.Uri
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.palette.graphics.Palette
-import coil.ImageLoader
-import coil.request.ImageRequest
 import com.example.musicplayer.MusicApplication
 import com.example.musicplayer.data.*
 import com.example.musicplayer.player.MusicController
@@ -70,7 +65,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _themeMode = MutableStateFlow(prefs.themeMode)
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
-    private val _accentColor = MutableStateFlow(Color(prefs.accentColorHex))
+    private val _accentColor = MutableStateFlow(Color(prefs.accentColorHex.toInt()))
     val accentColor: StateFlow<Color> = _accentColor.asStateFlow()
 
     private val _dominantColor = MutableStateFlow(Color(0xFF4DA3FF))
@@ -135,7 +130,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val song = _allSongs.value.find { it.id == id }
                         _currentSong.value = song
                         _duration.value = song?.duration ?: player.duration.coerceAtLeast(0L)
-                        song?.let { extractDominantColor(it.albumArtUri) }
+                        song?.let { extractDominantColor(it) }
                         if (_sleepTimerOption.value == SleepTimerOption.END_OF_TRACK && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                             player.pause()
                             _sleepTimerOption.value = SleepTimerOption.OFF
@@ -170,7 +165,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _currentSong.value = song
         _duration.value = song.duration
         _currentPosition.value = prefs.lastPosition
-        extractDominantColor(song.albumArtUri)
+        extractDominantColor(song)
         musicController.setQueueAndPlay(activeQueue, index, prefs.lastPosition, playWhenReady = false)
     }
 
@@ -205,7 +200,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _queue.value = list
         _currentSong.value = song
         _duration.value = song.duration
-        extractDominantColor(song.albumArtUri)
+        extractDominantColor(song)
         musicController.setQueueAndPlay(list, index, 0L, playWhenReady = true)
         saveState()
     }
@@ -391,31 +386,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAccentColor(color: Color) {
         _accentColor.value = color
-        prefs.accentColorHex = color.value.toLong()
+        prefs.accentColorHex = color.toArgb().toLong() and 0xFFFFFFFFL
     }
 
-    private fun extractDominantColor(uri: Uri) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val loader = ImageLoader(app)
-                val request = ImageRequest.Builder(app)
-                    .data(uri)
-                    .allowHardware(false)
-                    .build()
-                val result = loader.execute(request)
-                val bitmap: Bitmap? = (result.drawable as? BitmapDrawable)?.bitmap
-                if (bitmap != null) {
-                    val palette = Palette.from(bitmap).generate()
-                    val colorInt = palette.getVibrantColor(
-                        palette.getDominantColor(0xFF4DA3FF.toInt())
-                    )
-                    _dominantColor.value = Color(colorInt)
-                } else {
-                    _dominantColor.value = _accentColor.value
-                }
-            } catch (_: Exception) {
-                _dominantColor.value = _accentColor.value
-            }
+    private fun extractDominantColor(song: Song) {
+        AlbumArtCache.getCachedColor(song.id)?.let {
+            _dominantColor.value = it
+            return
+        }
+        viewModelScope.launch {
+            val bitmap = AlbumArtCache.loadThumbnail(app, song.id, song.albumArtUri, song.contentUri)
+            _dominantColor.value = AlbumArtCache.extractDominantColor(
+                songId = song.id,
+                bitmap = bitmap,
+                fallback = _accentColor.value
+            )
         }
     }
 

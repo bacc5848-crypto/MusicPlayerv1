@@ -54,7 +54,11 @@ fun AddToPlaylistDialog(
                 Text("No playlists yet. Create one in the Playlists tab.")
             } else {
                 LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
-                    items(playlists) { playlist ->
+                    items(
+                        items = playlists,
+                        key = { it.id },
+                        contentType = { "playlist_dialog_item" }
+                    ) { playlist ->
                         Text(
                             text = playlist.name,
                             modifier = Modifier

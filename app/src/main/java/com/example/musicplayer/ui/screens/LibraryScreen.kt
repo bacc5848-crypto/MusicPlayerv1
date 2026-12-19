@@ -6,13 +6,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.musicplayer.R
 import com.example.musicplayer.data.*
 import com.example.musicplayer.ui.MainViewModel
 import com.example.musicplayer.ui.components.*
@@ -42,7 +50,26 @@ fun LibraryScreen(
     var songToDelete by remember { mutableStateOf<Song?>(null) }
     var selectedGroupTitle by remember { mutableStateOf<String?>(null) }
     var selectedGroupSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var selectedPlaylist by remember { mutableStateOf<PlaylistEntity?>(null) }
+
+    val albums by remember(allSongs) {
+        derivedStateOf {
+            allSongs.groupBy { it.album }.map { (name, list) ->
+                AlbumGroup(name, list.first().artist, list.first().albumArtUri, list)
+            }
+        }
+    }
+    val artists by remember(allSongs) {
+        derivedStateOf {
+            allSongs.groupBy { it.artist }.map { ArtistGroup(it.key, it.value) }
+        }
+    }
+    val folders by remember(allSongs) {
+        derivedStateOf {
+            allSongs.groupBy { it.folderPath }.map { (path, list) ->
+                FolderGroup(path, path.substringAfterLast('/'), list)
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -58,7 +85,10 @@ fun LibraryScreen(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onOpenEqualizer) {
-                Icon(Icons.Rounded.GraphicEq, contentDescription = "Equalizer")
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_equalizer),
+                    contentDescription = "Equalizer"
+                )
             }
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Rounded.Settings, contentDescription = "Settings")
@@ -86,7 +116,10 @@ fun LibraryScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Box {
                 IconButton(onClick = { showSortMenu = true }) {
-                    Icon(Icons.Rounded.Sort, contentDescription = "Sort")
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_sort),
+                        contentDescription = "Sort"
+                    )
                 }
                 DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
                     SortOption.values().forEach { option ->
@@ -111,7 +144,6 @@ fun LibraryScreen(
                     selected = selectedTab == tab,
                     onClick = {
                         selectedGroupTitle = null
-                        selectedPlaylist = null
                         viewModel.selectTab(tab)
                     },
                     text = { Text(tab.label) }
@@ -126,13 +158,17 @@ fun LibraryScreen(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = { selectedGroupTitle = null; selectedPlaylist = null }) {
+                IconButton(onClick = { selectedGroupTitle = null }) {
                     Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
                 }
                 Text(selectedGroupTitle ?: "", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             }
             LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
-                items(selectedGroupSongs, key = { it.id }) { song ->
+                items(
+                    items = selectedGroupSongs,
+                    key = { it.id },
+                    contentType = { "song" }
+                ) { song ->
                     SongRow(
                         song = song,
                         isCurrent = song.id == currentSong?.id,
@@ -150,7 +186,11 @@ fun LibraryScreen(
             when (selectedTab) {
                 LibraryTab.SONGS -> {
                     LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
-                        items(songs, key = { it.id }) { song ->
+                        items(
+                            items = songs,
+                            key = { it.id },
+                            contentType = { "song" }
+                        ) { song ->
                             SongRow(
                                 song = song,
                                 isCurrent = song.id == currentSong?.id,
@@ -166,11 +206,12 @@ fun LibraryScreen(
                     }
                 }
                 LibraryTab.ALBUMS -> {
-                    val albums = allSongs.groupBy { it.album }.map { (name, list) ->
-                        AlbumGroup(name, list.first().artist, list.first().albumArtUri, list)
-                    }
                     LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
-                        items(albums) { album ->
+                        items(
+                            items = albums,
+                            key = { it.name },
+                            contentType = { "album" }
+                        ) { album ->
                             ListItem(
                                 headlineContent = { Text(album.name, fontWeight = FontWeight.Medium) },
                                 supportingContent = { Text("${album.artist} • ${album.songs.size} songs") },
@@ -183,9 +224,12 @@ fun LibraryScreen(
                     }
                 }
                 LibraryTab.ARTISTS -> {
-                    val artists = allSongs.groupBy { it.artist }.map { ArtistGroup(it.key, it.value) }
                     LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
-                        items(artists) { artist ->
+                        items(
+                            items = artists,
+                            key = { it.name },
+                            contentType = { "artist" }
+                        ) { artist ->
                             ListItem(
                                 headlineContent = { Text(artist.name, fontWeight = FontWeight.Medium) },
                                 supportingContent = { Text("${artist.songs.size} songs") },
@@ -211,9 +255,17 @@ fun LibraryScreen(
                             Text("Create Playlist")
                         }
                         LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
-                            items(playlists) { pl ->
-                                val songIds = playlistRefs.filter { it.playlistId == pl.id }.map { it.songId }
-                                val plSongs = allSongs.filter { songIds.contains(it.id) }
+                            items(
+                                items = playlists,
+                                key = { it.id },
+                                contentType = { "playlist" }
+                            ) { pl ->
+                                val songIds = remember(playlistRefs, pl.id) {
+                                    playlistRefs.filter { it.playlistId == pl.id }.map { it.songId }.toSet()
+                                }
+                                val plSongs = remember(allSongs, songIds) {
+                                    allSongs.filter { songIds.contains(it.id) }
+                                }
                                 ListItem(
                                     headlineContent = { Text(pl.name, fontWeight = FontWeight.Medium) },
                                     supportingContent = { Text("${plSongs.size} songs") },
@@ -228,7 +280,6 @@ fun LibraryScreen(
                                         }
                                     },
                                     modifier = Modifier.clickable {
-                                        selectedPlaylist = pl
                                         selectedGroupTitle = pl.name
                                         selectedGroupSongs = plSongs
                                     }
@@ -238,11 +289,12 @@ fun LibraryScreen(
                     }
                 }
                 LibraryTab.FOLDERS -> {
-                    val folders = allSongs.groupBy { it.folderPath }.map { (path, list) ->
-                        FolderGroup(path, path.substringAfterLast('/'), list)
-                    }
                     LazyColumn(contentPadding = PaddingValues(bottom = 100.dp)) {
-                        items(folders) { folder ->
+                        items(
+                            items = folders,
+                            key = { it.path },
+                            contentType = { "folder" }
+                        ) { folder ->
                             ListItem(
                                 headlineContent = { Text(folder.name, fontWeight = FontWeight.Medium) },
                                 supportingContent = { Text("${folder.songs.size} songs") },

@@ -59,7 +59,11 @@ fun EqualizerScreen(
         } else {
             if (presets.isNotEmpty()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    itemsIndexed(presets) { index, name ->
+                    itemsIndexed(
+                        items = presets,
+                        key = { index, _ -> index },
+                        contentType = { _, _ -> "preset" }
+                    ) { index, name ->
                         FilterChip(
                             selected = false,
                             onClick = {

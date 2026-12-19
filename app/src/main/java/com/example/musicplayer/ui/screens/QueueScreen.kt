@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,7 +47,11 @@ fun QueueScreen(
         }
 
         LazyColumn {
-            itemsIndexed(queue) { index, song ->
+            itemsIndexed(
+                items = queue,
+                key = { index, song -> "${song.id}_$index" },
+                contentType = { _, _ -> "queue_song" }
+            ) { index, song ->
                 ListItem(
                     headlineContent = {
                         Text(
@@ -61,13 +68,13 @@ fun QueueScreen(
                                 onClick = { if (index > 0) viewModel.moveQueueItem(index, index - 1) },
                                 enabled = index > 0
                             ) {
-                                Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move up")
+                                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move up")
                             }
                             IconButton(
                                 onClick = { if (index < queue.lastIndex) viewModel.moveQueueItem(index, index + 1) },
                                 enabled = index < queue.lastIndex
                             ) {
-                                Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move down")
+                                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move down")
                             }
                             IconButton(onClick = { viewModel.removeFromQueue(index) }) {
                                 Icon(Icons.Rounded.Close, contentDescription = "Remove")

@@ -1,16 +1,21 @@
 package com.example.musicplayer.ui.components
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import kotlin.math.abs
+import kotlin.math.sin
 
 @Composable
 fun VisualizerBars(
@@ -19,35 +24,57 @@ fun VisualizerBars(
     modifier: Modifier = Modifier,
     barCount: Int = 5
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "visualizer")
-    val durations = listOf(420, 560, 380, 620, 490)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isAppForeground by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
 
-    Row(
-        modifier = modifier.height(28.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        for (i in 0 until barCount) {
-            val animatedHeight by infiniteTransition.animateFloat(
-                initialValue = 0.2f,
-                targetValue = 1.0f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(
-                        durationMillis = durations[i % durations.size],
-                        easing = FastOutSlowInEasing
-                    ),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "bar_$i"
-            )
-            val fraction = if (isPlaying) animatedHeight else 0.18f
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .fillMaxHeight(fraction)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(color)
-            )
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            isAppForeground = event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_RESUME
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val shouldAnimate = isPlaying && isAppForeground
+    var phase by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(shouldAnimate) {
+        if (!shouldAnimate) return@LaunchedEffect
+        var lastTime = withFrameMillis { it }
+        while (shouldAnimate) {
+            withFrameMillis { frameTime ->
+                val delta = (frameTime - lastTime).coerceAtLeast(0L)
+                lastTime = frameTime
+                phase += delta * 0.006f
+            }
         }
     }
+
+    val totalWidth = (barCount * 8).dp
+    Spacer(
+        modifier = modifier
+            .width(totalWidth)
+            .height(28.dp)
+            .drawBehind {
+                val barWidth = 4.dp.toPx()
+                val gap = 4.dp.toPx()
+                val maxH = size.height
+                for (i in 0 until barCount) {
+                    val fraction = if (shouldAnimate) {
+                        0.22f + 0.78f * abs(sin(phase + i * 0.9f))
+                    } else {
+                        0.18f
+                    }
+                    val h = maxH * fraction
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(i * (barWidth + gap), maxH - h),
+                        size = Size(barWidth, h),
+                        cornerRadius = CornerRadius(4f, 4f)
+                    )
+                }
+            }
+    )
 }
