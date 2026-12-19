@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build Release APK
 
 on:
   push:
@@ -26,11 +26,29 @@ jobs:
         with:
           gradle-version: 8.5
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Create release keystore if missing
+        run: |
+          if [ ! -f app/release.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore app/release.keystore \
+              -alias "${{ secrets.KEY_ALIAS || 'musicplayer' }}" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "${{ secrets.KEYSTORE_PASSWORD || 'musicplayer123' }}" \
+              -keypass "${{ secrets.KEY_PASSWORD || 'musicplayer123' }}" \
+              -dname "CN=MusicPlayer, OU=App, O=Saqib, L=Karachi, ST=Sindh, C=PK"
+          fi
+
+      - name: Build Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'musicplayer123' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'musicplayer' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'musicplayer123' }}
+        run: gradle assembleRelease --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MusicPlayer-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: MusicPlayer-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
