@@ -12,7 +12,6 @@ class AudioEffectsManager {
 
     fun attachToSession(audioSessionId: Int) {
         release()
-        if (audioSessionId == 0) return
         try {
             equalizer = Equalizer(0, audioSessionId).apply { enabled = true }
             bassBoost = BassBoost(0, audioSessionId).apply { enabled = true }

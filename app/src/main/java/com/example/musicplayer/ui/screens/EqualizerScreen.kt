@@ -19,11 +19,12 @@ fun EqualizerScreen(
     onBack: () -> Unit
 ) {
     val effects = viewModel.musicController.audioEffects
-    val sessionId = viewModel.musicController.controller?.audioSessionId ?: 0
+    val isPlaying by viewModel.isPlaying.collectAsState()
+    val currentSong by viewModel.currentSong.collectAsState()
 
-    LaunchedEffect(sessionId) {
-        if (sessionId != 0 && !effects.isAvailable) {
-            effects.attachToSession(sessionId)
+    LaunchedEffect(isPlaying, currentSong?.id) {
+        if (isPlaying && currentSong != null && !effects.isAvailable) {
+            effects.attachToSession(0)
         }
     }
 
